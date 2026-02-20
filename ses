@@ -1,0 +1,326 @@
+local player = game.Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local TweenService = game:GetService("TweenService")
+
+-- [[ CONFIGURATION ]]
+local Config = {
+    Balance = 1217503, -- Your fake balance
+}
+
+-- [[ PRODUCT TABLE ]]
+-- [RemoteID] = { Name, Price, IconID }
+local Products = {
+    -- 1. Admin Commands
+    [3484585108] = {
+        Name = "[GIFT] Admin Commands",
+        Price = 7499,
+        Icon = "rbxthumb://type=GamePass&id=1227013099&w=150&h=150"
+    },
+    
+    -- 2. Cupid's Wings
+    [3536298173] = {
+        Name = "[GIFT] Cupid's Wings",
+        Price = 799, 
+        Icon = "rbxassetid://119199032365694" -- The long ID you found!
+    },
+
+    -- 3. Rose Base
+    [3531055922] = {
+        Name = "[GIFT] Rose Base",
+        Price = 849, 
+        Icon = "rbxassetid://110395949945587"
+    },
+
+    -- 4. Flying Carpet
+    [3484554722] = {
+        Name = "[GIFT] Flying Carpet",
+        Price = 375,
+        Icon = "rbxassetid://124807886192972"
+    },
+
+    -- 5. Ban Hammer (NEW)
+    [3484554720] = {
+        Name = "[GIFT] Ban Hammer",
+        Price = 1499, -- ⚠️ CHANGE THIS PRICE IF WRONG!
+        Icon = "rbxassetid://113735454516185"
+    },
+
+    -- 6. Premium Heart Lucky Block (Single)
+    [3531057541] = {
+        Name = "[GIFT] Premium Heart Lucky Block",
+        Price = 299, -- ⚠️ CHANGE THIS PRICE IF WRONG!
+        Icon = "rbxassetid://133572202209635"
+    },
+
+    -- 7. Premium Heart Lucky Block (Buy 3 Pack)
+    [3531057803] = {
+        Name = "[GIFT] 3x Premium Heart Lucky Block",
+        Price = 799, -- ⚠️ CHANGE THIS PRICE IF WRONG!
+        Icon = "rbxassetid://133572202209635"
+    }
+}
+
+-- [[ HELPER: Number Format ]]
+local function formatNumber(n)
+    return tostring(n):reverse():gsub("%d%d%d", "%1,"):reverse():gsub("^,", "")
+end
+
+-- [[ UI: SUCCESS POPUP ]]
+local function showSuccessModal(itemName)
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "FakePurchaseSuccess"
+    gui.Parent = playerGui
+    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    
+    local modal = Instance.new("Frame")
+    modal.Size = UDim2.fromOffset(0, 0)
+    modal.Position = UDim2.fromScale(0.5, 0.5)
+    modal.AnchorPoint = Vector2.new(0.5, 0.5)
+    modal.BackgroundColor3 = Color3.fromRGB(31, 32, 36)
+    modal.ClipsDescendants = true
+    modal.Parent = gui
+    Instance.new("UICorner", modal).CornerRadius = UDim.new(0, 14)
+
+    TweenService:Create(modal, TweenInfo.new(0.4, Enum.EasingStyle.Back), {Size = UDim2.fromOffset(420, 220)}):Play()
+
+    task.delay(0.2, function()
+        -- Title
+        local title = Instance.new("TextLabel", modal)
+        title.Text = "Purchase completed"
+        title.Font = Enum.Font.GothamBold
+        title.TextSize = 18
+        title.TextXAlignment = Enum.TextXAlignment.Left
+        title.Position = UDim2.fromOffset(20, 16)
+        title.Size = UDim2.new(1, -40, 0, 24)
+        title.TextColor3 = Color3.fromRGB(240, 240, 240)
+        title.BackgroundTransparency = 1
+
+        -- Close X
+        local close = Instance.new("TextButton", modal)
+        close.Position = UDim2.new(1, -36, 0, 16)
+        close.Size = UDim2.fromOffset(28, 28)
+        close.Text = "X"
+        close.Font = Enum.Font.GothamBold
+        close.BackgroundTransparency = 1
+        close.TextColor3 = Color3.fromRGB(200, 200, 200)
+        close.TextSize = 19
+        close.MouseButton1Click:Connect(function() gui:Destroy() end)
+
+        -- Check Icon
+        local iconC = Instance.new("Frame", modal)
+        iconC.Size = UDim2.fromOffset(48, 48)
+        iconC.Position = UDim2.fromScale(0.5, 0.45)
+        iconC.AnchorPoint = Vector2.new(0.5, 0.5)
+        iconC.BackgroundTransparency = 1
+        
+        local circle = Instance.new("Frame", iconC)
+        circle.Size = UDim2.fromScale(1, 1)
+        circle.BackgroundTransparency = 1
+        Instance.new("UICorner", circle).CornerRadius = UDim.new(1, 0)
+        local s = Instance.new("UIStroke", circle)
+        s.Thickness = 3; s.Color = Color3.fromRGB(150, 150, 150)
+
+        local check = Instance.new("ImageLabel", iconC)
+        check.Size = UDim2.fromScale(0.75, 0.75)
+        check.Position = UDim2.fromScale(0.5, 0.5)
+        check.AnchorPoint = Vector2.new(0.5, 0.5)
+        check.BackgroundTransparency = 1
+        check.Image = "rbxassetid://3944680095"
+        check.ImageColor3 = Color3.fromRGB(180, 180, 180)
+
+        -- Description
+        local desc = Instance.new("TextLabel", modal)
+        desc.Text = "You have successfully bought " .. itemName .. "."
+        desc.Font = Enum.Font.GothamMedium
+        desc.TextSize = 15
+        desc.TextWrapped = true
+        desc.Position = UDim2.fromOffset(40, 125)
+        desc.Size = UDim2.new(1, -80, 0, 40)
+        desc.TextColor3 = Color3.fromRGB(220, 220, 220)
+        desc.BackgroundTransparency = 1
+
+        -- OK Button
+        local ok = Instance.new("TextButton", modal)
+        ok.Size = UDim2.new(1, -40, 0, 36)
+        ok.Position = UDim2.fromOffset(20, 170)
+        ok.Text = "OK"
+        ok.Font = Enum.Font.GothamBold
+        ok.TextSize = 15
+        ok.BackgroundColor3 = Color3.fromRGB(0, 120, 255)
+        ok.TextColor3 = Color3.new(1, 1, 1)
+        ok.Parent = modal
+        Instance.new("UICorner", ok).CornerRadius = UDim.new(0, 😎
+        ok.MouseButton1Click:Connect(function() gui:Destroy() end)
+    end)
+end
+
+-- [[ UI: MAIN PURCHASE WINDOW ]]
+local function createPurchaseModal(itemData)
+    if playerGui:FindFirstChild("FakePurchasePrompt") then playerGui.FakePurchasePrompt:Destroy() end
+
+    local screenGui = Instance.new("ScreenGui")
+    screenGui.Name = "FakePurchasePrompt"
+    screenGui.Parent = playerGui
+    screenGui.DisplayOrder = 9999
+
+    local modal = Instance.new("Frame")
+    modal.Size = UDim2.fromOffset(420, 208)
+    modal.Position = UDim2.fromScale(0.5, 0.4) 
+    modal.AnchorPoint = Vector2.new(0.5, 0.5)
+    modal.BackgroundColor3 = Color3.fromRGB(31, 32, 36)
+    modal.Parent = screenGui
+    Instance.new("UICorner", modal).CornerRadius = UDim.new(0, 14)
+
+    TweenService:Create(modal, TweenInfo.new(0.4, Enum.EasingStyle.Back), {Position = UDim2.fromScale(0.5, 0.5)}):Play()
+
+    -- Header
+    local title = Instance.new("TextLabel", modal)
+    title.Text = "Buy Item"
+    title.Font = Enum.Font.GothamBold
+    title.TextSize = 19
+    title.TextColor3 = Color3.fromRGB(240, 240, 240)
+    title.BackgroundTransparency = 1
+    title.Position = UDim2.fromOffset(20, 16)
+    title.Size = UDim2.new(1, -40, 0, 28)
+    title.TextXAlignment = Enum.TextXAlignment.Left
+
+    local close = Instance.new("TextButton", modal)
+    close.Text = "X"
+    close.Font = Enum.Font.GothamBold
+    close.TextSize = 20
+    close.TextColor3 = Color3.fromRGB(200, 200, 200)
+    close.BackgroundTransparency = 1
+    close.Size = UDim2.fromOffset(30, 30)
+    close.Position = UDim2.new(1, -12, 0, 9)
+    close.AnchorPoint = Vector2.new(1, 0)
+    close.MouseButton1Click:Connect(function() screenGui:Destroy() end)
+
+    -- Balance
+    local balFrame = Instance.new("Frame", modal)
+    balFrame.AutomaticSize = Enum.AutomaticSize.X 
+    balFrame.Size = UDim2.fromOffset(0, 24)
+    balFrame.Position = UDim2.new(1, -50, 0, 15) 
+    balFrame.AnchorPoint = Vector2.new(1, 0)
+    balFrame.BackgroundTransparency = 1
+
+    local list = Instance.new("UIListLayout", balFrame)
+    list.FillDirection = Enum.FillDirection.Horizontal
+    list.VerticalAlignment = Enum.VerticalAlignment.Center
+    list.Padding = UDim.new(0, 4)
+    list.SortOrder = Enum.SortOrder.LayoutOrder
+
+    local balIcon = Instance.new("ImageLabel", balFrame)
+    balIcon.Image = "rbxasset://textures/ui/common/robux@3x.png"
+    balIcon.Size = UDim2.fromOffset(20, 20)
+    balIcon.BackgroundTransparency = 1
+    balIcon.LayoutOrder = 1
+
+    local balText = Instance.new("TextLabel", balFrame)
+    balText.Text = formatNumber(Config.Balance)
+    balText.Font = Enum.Font.GothamBold
+    balText.TextSize = 15
+    balText.TextColor3 = Color3.fromRGB(240, 240, 240)
+    balText.BackgroundTransparency = 1
+    balText.AutomaticSize = Enum.AutomaticSize.XY 
+    balText.Size = UDim2.fromOffset(0, 0)
+    balText.LayoutOrder = 2
+
+    -- Item Details
+    local icon = Instance.new("ImageLabel", modal)
+    icon.Image = itemData.Icon
+    icon.BackgroundTransparency = 1
+    icon.Size = UDim2.fromOffset(68, 68)
+    icon.Position = UDim2.fromOffset(20, 56)
+
+    local nameLbl = Instance.new("TextLabel", modal)
+    nameLbl.Text = itemData.Name
+    nameLbl.Font = Enum.Font.GothamBold
+    nameLbl.TextSize = 17
+    nameLbl.TextColor3 = Color3.fromRGB(240, 240, 240)
+    nameLbl.BackgroundTransparency = 1
+    nameLbl.Position = UDim2.fromOffset(98, 60)
+    nameLbl.Size = UDim2.new(1, -108, 0, 24)
+    nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+    
+    local priceIcon = Instance.new("ImageLabel", modal)
+    priceIcon.Image = "rbxasset://textures/ui/common/robux@3x.png"
+    priceIcon.BackgroundTransparency = 1
+    priceIcon.Size = UDim2.fromOffset(18, 18)
+    priceIcon.Position = UDim2.fromOffset(98, 90)
+
+    local priceLbl = Instance.new("TextLabel", modal)
+    priceLbl.Text = formatNumber(itemData.Price)
+    priceLbl.Font = Enum.Font.GothamBold
+    priceLbl.TextSize = 15
+    priceLbl.TextColor3 = Color3.fromRGB(240, 240, 240)
+    priceLbl.BackgroundTransparency = 1
+    priceLbl.Position = UDim2.fromOffset(120, 89)
+    priceLbl.Size = UDim2.new(0, 100, 0, 20)
+    priceLbl.TextXAlignment = Enum.TextXAlignment.Left
+
+    -- Buy Button
+    local buyBtn = Instance.new("TextButton", modal)
+    buyBtn.Position = UDim2.fromOffset(20, 155)
+    buyBtn.Size = UDim2.new(1, -40, 0, 36)
+    buyBtn.BackgroundColor3 = Color3.fromRGB(0, 60, 140)
+    buyBtn.Text = ""
+    buyBtn.AutoButtonColor = false
+    buyBtn.Active = false
+    buyBtn.Parent = modal
+    Instance.new("UICorner", buyBtn).CornerRadius = UDim.new(0, 😎
+    
+    local filler = Instance.new("Frame", buyBtn)
+    filler.Size = UDim2.new(0, 0, 1, 0)
+    filler.BackgroundColor3 = Color3.fromRGB(0, 120, 255)
+    filler.ZIndex = 2
+    Instance.new("UICorner", filler).CornerRadius = UDim.new(0, 😎
+    
+    local btnLbl = Instance.new("TextLabel", buyBtn)
+    btnLbl.Size = UDim2.new(1, 0, 1, 0)
+    btnLbl.BackgroundTransparency = 1
+    btnLbl.Text = "Buy"
+    btnLbl.Font = Enum.Font.GothamBold
+    btnLbl.TextSize = 15
+    btnLbl.TextColor3 = Color3.new(1, 1, 1)
+    btnLbl.ZIndex = 3
+
+    task.spawn(function()
+        task.wait(0.5)
+        if not filler or not filler.Parent then return end
+        local t = TweenService:Create(filler, TweenInfo.new(3.0, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Size = UDim2.new(1, 0, 1, 0)})
+        t:Play()
+        t.Completed:Wait()
+        if buyBtn and buyBtn.Parent then buyBtn.Active = true end
+    end)
+
+    buyBtn.MouseButton1Click:Connect(function()
+        Config.Balance = Config.Balance - itemData.Price
+        screenGui:Destroy()
+        task.wait(0.3)
+        showSuccessModal(itemData.Name)
+    end)
+end
+
+-- [[ THE REMOTE HOOK ]]
+local oldNamecall
+oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+    local method = getnamecallmethod()
+    local args = {...}
+
+    if method == "FireServer" then
+        local id = args[1]
+        
+        -- If this ID is in our Product List, show our fake prompt!
+        if id and Products[id] then
+            print("[FakePurchase]: Intercepting Item: " .. Products[id].Name)
+            task.spawn(function()
+                createPurchaseModal(Products[id])
+            end)
+            return nil -- Block the real purchase
+        end
+    end
+
+    return oldNamecall(self, ...)
+end)
+
+print("[FakePurchase]: V16 Loaded. Full Inventory Support Active!")
